@@ -1,0 +1,11 @@
+name = "hwani-homework-hub"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# R2 버킷 바인딩 (접속 키/시크릿 없이 네이티브 바인딩만 사용)
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "hwani-homework"
+
+# 선생님 PIN(ADMIN_PIN)은 이 파일에 적지 말고
+# Cloudflare 대시보드 > Worker > Settings > Variables and Secrets 에서 넣으세요.

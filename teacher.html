@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<title>화니 수학 · 선생님 관리 화면</title>
+<style>
+  :root {
+    --navy: #1e3a8a;
+    --blue: #2563eb;
+    --blue-soft: #eff6ff;
+    --line: #e2e8f0;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --bg: #f1f5f9;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --red: #b91c1c;
+    --red-soft: #fee2e2;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+  .hidden { display: none !important; }
+
+  /* ── 잠금 화면 ── */
+  #lockScreen {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+  }
+  .lock-box {
+    background: #fff;
+    border-radius: 24px;
+    padding: 28px 24px 24px;
+    max-width: 360px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  }
+  .lock-emoji { font-size: 40px; line-height: 1; margin-bottom: 10px; }
+  .lock-box h2 { margin: 0 0 6px; font-size: 20px; color: var(--navy); }
+  .lock-box p { margin: 0 0 18px; font-size: 13px; color: var(--muted); }
+  .lock-box input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 22px;
+    letter-spacing: 8px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    outline: none;
+    font-family: inherit;
+  }
+  .lock-box input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+  .lock-err { color: var(--red); font-size: 13px; min-height: 18px; margin-bottom: 8px; font-weight: 600; }
+  .remember { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+  .remember input { width: auto; padding: 0; margin: 0; letter-spacing: 0; }
+
+  /* ── 공통 버튼 ── */
+  .btn {
+    border: none;
+    border-radius: 11px;
+    padding: 9px 13px;
+    font-size: 13px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .btn-primary { background: var(--navy); color: #fff; padding: 12px 16px; font-size: 14px; width: 100%; border-radius: 13px; }
+  .btn-accent { background: var(--blue); color: #fff; }
+  .btn-ghost { background: rgba(255, 255, 255, 0.16); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); }
+  .btn-soft { background: #e2e8f0; color: #334155; }
+  .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+  .btn-copy { background: var(--blue-soft); color: var(--navy); border: 1px solid #bfdbfe; }
+  .btn-open { background: #f8fafc; color: #334155; border: 1px solid var(--line); }
+  .btn-toggle-off { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+  .btn-toggle-on { background: var(--green-soft); color: var(--green); border: 1px solid #a7f3d0; }
+  .btn-del { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+  .btn-download { background: var(--blue); color: #fff; }
+
+  /* ── 레이아웃 ── */
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 14px 14px 44px; }
+  .topbar {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+    color: #fff;
+    border-radius: 20px;
+    padding: 15px 17px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 10px 26px rgba(30, 58, 138, 0.24);
+    margin-bottom: 13px;
+    flex-wrap: wrap;
+  }
+  .brand { font-size: 11.5px; font-weight: 700; opacity: 0.9; margin-bottom: 2px; }
+  .topbar h1 { margin: 0; font-size: 19px; letter-spacing: -0.01em; }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .badge-demo {
+    background: rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 13px; }
+  .stat {
+    background: #fff;
+    border-radius: 16px;
+    padding: 11px 12px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    min-width: 0;
+  }
+  .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+  .stat-value { font-size: 16px; font-weight: 900; color: var(--navy); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .stat-bar { height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .stat-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #3b82f6); border-radius: 999px; }
+
+  .cols { display: grid; grid-template-columns: 1fr; gap: 13px; }
+  @media (min-width: 920px) {
+    .cols { grid-template-columns: 1.05fr 0.95fr; align-items: start; }
+  }
+  .col { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 15px 14px 14px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+    min-width: 0;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .card-head h2 { margin: 0; font-size: 16px; color: var(--navy); display: flex; align-items: center; gap: 6px; letter-spacing: -0.01em; }
+  .hint { font-size: 11.5px; color: var(--muted); }
+  .mini-btn {
+    border: 1px solid var(--line);
+    background: #f8fafc;
+    color: #475569;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* 학생 링크 */
+  .stu-list { display: flex; flex-direction: column; gap: 7px; }
+  .stu-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 8px 10px;
+  }
+  .stu-row.disabled { background: #fef2f2; border-color: #fecaca; }
+  .stu-left { display: flex; align-items: center; gap: 8px; min-width: 96px; }
+  .stu-name { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .pill { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .pill-on { background: var(--green-soft); color: var(--green); border: 1px solid #a7f3d0; }
+  .pill-off { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+  .stu-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+
+  /* 업로드 */
+  .field-label { display: block; font-size: 12px; font-weight: 800; color: #475569; margin: 9px 0 5px; }
+  select {
+    width: 100%;
+    padding: 10px 11px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+  }
+  select:focus { border-color: var(--blue); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .seg button {
+    border: 1.5px solid var(--line);
+    background: #f8fafc;
+    color: #475569;
+    border-radius: 11px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .seg button.active-problem { background: var(--blue-soft); border-color: #93c5fd; color: var(--navy); }
+  .seg button.active-answer { background: var(--amber-soft); border-color: #fcd34d; color: var(--amber); }
+  .picker {
+    width: 100%;
+    border: 1.5px dashed #93c5fd;
+    background: var(--blue-soft);
+    color: var(--navy);
+    border-radius: 13px;
+    padding: 12px;
+    font-size: 13.5px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 9px;
+  }
+  .picked { margin-top: 8px; }
+  .file-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 9px 10px;
+  }
+  .file-ico {
+    flex: 0 0 34px;
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: #fff;
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+  }
+  .row-main { flex: 1; min-width: 0; }
+  .file-name {
+    font-size: 13px;
+    font-weight: 700;
+    word-break: break-all;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .file-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .tag { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .tag-problem { background: var(--blue-soft); color: var(--navy); border: 1px solid #bfdbfe; }
+  .tag-answer { background: var(--amber-soft); color: var(--amber); border: 1px solid #fde68a; }
+  .tag-student { background: #f1f5f9; color: #334155; border: 1px solid var(--line); }
+
+  .progress-wrap { margin-top: 9px; background: #f8fafc; border: 1px solid var(--line); border-radius: 13px; padding: 10px 11px; }
+  .progress-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; font-weight: 700; color: var(--navy); margin-bottom: 5px; gap: 8px; }
+  .progress-pct { font-size: 16px; font-weight: 900; color: var(--blue); }
+  .bar { height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #3b82f6); border-radius: 999px; transition: width 0.15s ease; }
+  .progress-sub { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 11.5px; color: var(--muted); gap: 8px; }
+  .note { margin: 9px 2px 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+  /* 파일 목록 */
+  .filters { display: flex; gap: 6px; }
+  .filter-btn { border: 1px solid var(--line); background: #f8fafc; color: #475569; border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; font-family: inherit; cursor: pointer; }
+  .filter-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .list { display: flex; flex-direction: column; gap: 7px; }
+  .empty { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 13px; padding: 14px 12px; text-align: center; color: var(--muted); font-size: 12.5px; white-space: pre-line; }
+  .item-actions { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  .file-row-with-actions { flex-wrap: wrap; }
+  @media (max-width: 420px) {
+    .stats { gap: 6px; }
+    .stat { padding: 9px 9px; }
+    .stat-value { font-size: 14px; }
+    .item-actions { width: 100%; justify-content: flex-end; }
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 20px);
+    background: rgba(15, 23, 42, 0.92);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    max-width: 88vw;
+    text-align: center;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<div id="lockScreen">
+  <div class="lock-box">
+    <div class="lock-emoji">🔒</div>
+    <h2>선생님 관리 화면</h2>
+    <p>선생님 PIN을 입력해 주세요.</p>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="current-password">
+    <div id="pinErr" class="lock-err"></div>
+    <button id="unlockBtn" class="btn btn-primary" type="button">열기</button>
+    <label class="remember"><input id="rememberPin" type="checkbox" checked> 이 기기에서 기억하기</label>
+    <button id="demoBtn" class="btn btn-soft hidden" style="width:100%; margin-top:10px;" type="button">미리보기로 열기</button>
+  </div>
+</div>
+
+<div id="app" class="wrap hidden">
+  <header class="topbar">
+    <div>
+      <div class="brand">화니 수학 · 숙제 제출함</div>
+      <h1>🏫 선생님 관리 화면</h1>
+    </div>
+    <div class="top-actions">
+      <span class="badge-demo hidden" id="modeBadge">미리보기 모드</span>
+      <button id="refreshBtn" class="btn btn-ghost btn-sm" type="button">🔄 새로고침</button>
+      <button id="lockBtn" class="btn btn-ghost btn-sm" type="button">🔒 잠금</button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="stat-label">사용 용량</div>
+      <div class="stat-value" id="statUsage">0 MB</div>
+      <div class="stat-sub" id="statUsageSub">무료 10 GB 중 0%</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="statBar"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">학생 제출물</div>
+      <div class="stat-value" id="statSubs">0개</div>
+      <div class="stat-sub" id="statSubsSub">새 제출을 확인하세요</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">문제 · 답지</div>
+      <div class="stat-value" id="statFiles">0 · 0</div>
+      <div class="stat-sub">학생 화면에는 문제만 보여요</div>
+    </div>
+  </section>
+
+  <div class="cols">
+    <div class="col">
+      <section class="card">
+        <div class="card-head">
+          <h2>👥 학생 링크 <span class="hint" style="font-weight:600;">(15명)</span></h2>
+          <span class="hint">차단하면 그 링크는 바로 잠겨요</span>
+        </div>
+        <div id="studentList" class="stu-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>📤 숙제 · 답지 올리기</h2>
+          <span class="hint">PDF · 사진 OK</span>
+        </div>
+        <label class="field-label" for="uploadStudent">학생</label>
+        <select id="uploadStudent"></select>
+        <label class="field-label">종류</label>
+        <div class="seg">
+          <button id="segProblem" class="active-problem" type="button">📝 문제 (학생에게 보임)</button>
+          <button id="segAnswer" type="button">🔑 답지 (학생에게 숨김)</button>
+        </div>
+        <input id="teacherFile" type="file" accept="application/pdf,.pdf,image/*" hidden>
+        <button id="teacherPick" class="picker" type="button">＋ 파일 고르기 (PDF · 사진)</button>
+        <div id="teacherPicked" class="file-row picked hidden">
+          <div class="file-ico" id="teacherPickedIcon">📄</div>
+          <div class="row-main">
+            <div class="file-name" id="teacherPickedName"></div>
+            <div class="file-meta" id="teacherPickedMeta"></div>
+          </div>
+          <button id="teacherClearPick" class="mini-btn" type="button">✕</button>
+        </div>
+        <div id="teacherProgress" class="progress-wrap hidden">
+          <div class="progress-top">
+            <span id="teacherProgressText">올리는 중...</span>
+            <span class="progress-pct" id="teacherProgressPct">0%</span>
+          </div>
+          <div class="bar"><div class="bar-fill" id="teacherBarFill"></div></div>
+          <div class="progress-sub">
+            <span id="teacherProgressBytes"></span>
+            <button id="teacherCancel" class="mini-btn" type="button">취소</button>
+          </div>
+        </div>
+        <button id="teacherUploadBtn" class="btn btn-primary hidden" style="margin-top:10px;" type="button">올리기</button>
+        <p class="note">파일 이름에 학생 이름이 없으면 앞에 자동으로 붙어요. <b>🔑 답지</b>는 학생 링크로는 절대 내려받을 수 없어요.</p>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <div class="card-head">
+          <h2>📁 올라간 문제 · 답지</h2>
+          <div class="filters">
+            <button class="filter-btn active" data-filter="all" type="button">전체</button>
+            <button class="filter-btn" data-filter="problems" type="button">문제</button>
+            <button class="filter-btn" data-filter="answers" type="button">답지</button>
+          </div>
+        </div>
+        <div id="filesList" class="list"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>📥 학생 제출물</h2>
+          <span class="hint">채점 끝난 파일은 지워 용량을 비워요</span>
+        </div>
+        <div id="submissionsList" class="list"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var cfg = window.HWANI_CONFIG || {};
+  var workerUrl = String(cfg.WORKER_URL || "").trim().replace(/\/+$/, "");
+  var configured = /^https?:\/\//i.test(workerUrl) && !/YOUR-WORKER/i.test(workerUrl);
+  var params = new URLSearchParams(location.search);
+  var forcedDemo = params.get("demo") === "1";
+  var PIN_KEY = "hwani_teacher_pin";
+
+  var mode = "live"; // live | demo
+  var pin = "";
+  var students = [];     // [{name, token, enabled}]
+  var files = [];        // [{type, student, name, key, size, uploaded}]
+  var submissions = [];  // [{student, folder, name, key, size, uploaded}]
+  var stats = null;
+  var fileFilter = "all";
+  var uploadType = "problems";
+  var pickedFile = null;
+  var uploading = false;
+  var cancelRequested = false;
+  var currentUpload = null;
+  var currentXhr = null;
+  var toastTimer = null;
+
+  var DEMO_STUDENTS_DISABLED = { "서윤": true };
+  var DEMO_FILES = [
+    { type: "problems", student: "예성", name: "예성261227-1 주말 숙제.pdf", key: "problems/예성/예성261227-1 주말 숙제.pdf", size: 8412331, uploaded: "2026-12-27T09:10:00+09:00" },
+    { type: "problems", student: "예성", name: "예성A261227문제.pdf", key: "problems/예성/예성A261227문제.pdf", size: 2145000, uploaded: "2026-12-27T14:20:00+09:00" },
+    { type: "answers", student: "예성", name: "예성A261227답지.png", key: "answers/예성/예성A261227답지.png", size: 1310720, uploaded: "2026-12-27T14:25:00+09:00" },
+    { type: "problems", student: "예준", name: "예준261227-1 숙제.pdf", key: "problems/예준/예준261227-1 숙제.pdf", size: 5230000, uploaded: "2026-12-27T10:02:00+09:00" }
+  ];
+  var DEMO_SUBMISSIONS = [
+    { student: "예성", folder: "20261228-130500__demo", name: "예성261227-1 주말 숙제.pdf", key: "submissions/예성/20261228-130500__demo/예성261227-1 주말 숙제.pdf", size: 12884183, uploaded: "2026-12-28T13:05:00+09:00" },
+    { student: "예준", folder: "20261228-114000__demo", name: "예준261227-1 숙제.pdf", key: "submissions/예준/20261228-114000__demo/예준261227-1 숙제.pdf", size: 6300000, uploaded: "2026-12-28T11:40:00+09:00" }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+  }
+
+  function formatBytes(n) {
+    if (!n || n <= 0) return "0 B";
+    var units = ["B", "KB", "MB", "GB"];
+    var i = 0, v = n;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    return (i === 0 ? String(Math.round(v)) : v.toFixed(v >= 100 ? 0 : 1)) + " " + units[i];
+  }
+
+  function formatWhen(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var p2 = function (n) { return String(n).padStart(2, "0"); };
+    return (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + p2(d.getHours()) + ":" + p2(d.getMinutes());
+  }
+
+  function iconFor(name) {
+    var lower = String(name || "").toLowerCase();
+    if (/\.(png|jpe?g|webp|gif|heic|bmp)$/.test(lower)) return "🖼️";
+    if (/\.pdf$/.test(lower)) return "📄";
+    return "📁";
+  }
+
+  function guessContentType(name) {
+    var lower = String(name || "").toLowerCase();
+    if (/\.pdf$/.test(lower)) return "application/pdf";
+    if (/\.png$/.test(lower)) return "image/png";
+    if (/\.jpe?g$/.test(lower)) return "image/jpeg";
+    if (/\.webp$/.test(lower)) return "image/webp";
+    if (/\.heic$/.test(lower)) return "image/heic";
+    return "application/octet-stream";
+  }
+
+  function baseSiteUrl() {
+    var u = new URL("./", location.href);
+    return u.href.replace(/\?.*$/, "");
+  }
+
+  function studentLink(token) {
+    return baseSiteUrl() + "?t=" + encodeURIComponent(token);
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function safeJson(res) {
+    return res.json().catch(function () { return null; });
+  }
+
+  /* ── 잠금 ── */
+  function showLock(errText) {
+    $("app").classList.add("hidden");
+    $("lockScreen").classList.remove("hidden");
+    $("pinErr").textContent = errText || "";
+    $("pinInput").value = "";
+    if (!configured || forcedDemo) $("demoBtn").classList.remove("hidden");
+    else $("demoBtn").classList.add("hidden");
+    setTimeout(function () { $("pinInput").focus(); }, 60);
+  }
+
+  function showApp() {
+    $("lockScreen").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("modeBadge").classList.toggle("hidden", mode !== "demo");
+  }
+
+  async function unlock() {
+    if (!configured || forcedDemo) { startDemo(); return; }
+    var value = ($("pinInput").value || "").trim();
+    if (!value) { $("pinErr").textContent = "PIN을 입력해 주세요."; return; }
+    $("pinErr").textContent = "";
+    $("unlockBtn").disabled = true;
+    try {
+      var res = await fetch(workerUrl + "/api/admin/ping", {
+        headers: { "X-Admin-Pin": value },
+        cache: "no-store"
+      });
+      var data = await safeJson(res);
+      if (!res.ok || !data || !data.ok) {
+        $("pinErr").textContent = (data && data.error) || "PIN이 올바르지 않습니다";
+        return;
+      }
+      pin = value;
+      mode = "live";
+      if ($("rememberPin").checked) {
+        try { sessionStorage.setItem(PIN_KEY, pin); } catch (e) {}
+      } else {
+        try { sessionStorage.removeItem(PIN_KEY); } catch (e) {}
+      }
+      showApp();
+      await refreshAll();
+    } catch (e) {
+      $("pinErr").textContent = "서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.";
+    } finally {
+      $("unlockBtn").disabled = false;
+    }
+  }
+
+  function lockNow() {
+    pin = "";
+    try { sessionStorage.removeItem(PIN_KEY); } catch (e) {}
+    resetPick();
+    students = []; files = []; submissions = []; stats = null;
+    showLock("");
+  }
+
+  function startDemo() {
+    mode = "demo";
+    pin = "";
+    students = (Array.isArray(cfg.STUDENTS) ? cfg.STUDENTS : []).map(function (s) {
+      return { name: s.name, token: s.token, enabled: !DEMO_STUDENTS_DISABLED[s.name] };
+    });
+    files = DEMO_FILES.map(function (f) { return Object.assign({}, f); });
+    submissions = DEMO_SUBMISSIONS.map(function (s) { return Object.assign({}, s); });
+    recomputeDemoStats();
+    showApp();
+    renderAll();
+  }
+
+  function recomputeDemoStats() {
+    var total = 0;
+    var byType = { problems: { count: 0, bytes: 0 }, answers: { count: 0, bytes: 0 }, submissions: { count: 0, bytes: 0 } };
+    files.forEach(function (f) { total += f.size || 0; byType[f.type].count++; byType[f.type].bytes += f.size || 0; });
+    submissions.forEach(function (s) { total += s.size || 0; byType.submissions.count++; byType.submissions.bytes += s.size || 0; });
+    stats = {
+      totalBytes: total,
+      totalObjects: files.length + submissions.length,
+      byType: byType,
+      limitBytes: 10 * 1024 * 1024 * 1024,
+      remainingBytes: Math.max(0, 10 * 1024 * 1024 * 1024 - total)
+    };
+  }
+
+  /* ── 불러오기 ── */
+  function adminHeaders(extra) {
+    var h = extra || {};
+    h["X-Admin-Pin"] = pin;
+    return h;
+  }
+
+  async function adminFetch(path, opts) {
+    opts = opts || {};
+    opts.headers = adminHeaders(opts.headers || {});
+    opts.cache = "no-store";
+    var res = await fetch(workerUrl + path, opts);
+    var data = await safeJson(res);
+    if (res.status === 401) {
+      // PIN이 바뀌었거나 틀린 경우
+      try { sessionStorage.removeItem(PIN_KEY); } catch (e) {}
+      showLock("PIN이 올바르지 않습니다. 다시 입력해 주세요.");
+      throw new Error("unauthorized");
+    }
+    if (!res.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || ("요청 실패 (" + res.status + ")"));
+    }
+    return data;
+  }
+
+  async function refreshAll() {
+    if (mode === "demo") { recomputeDemoStats(); renderAll(); return; }
+    try {
+      var results = await Promise.all([
+        adminFetch("/api/admin/students"),
+        adminFetch("/api/admin/files?type=all"),
+        adminFetch("/api/admin/submissions"),
+        adminFetch("/api/admin/stats")
+      ]);
+      students = results[0].students || [];
+      files = results[1].files || [];
+      submissions = results[2].submissions || [];
+      stats = results[3];
+      renderAll();
+    } catch (e) {
+      if (e.message !== "unauthorized") toast(e.message || "불러오지 못했어요");
+    }
+  }
+
+  /* ── 렌더링 ── */
+  function renderStats() {
+    var s = stats || { totalBytes: 0, byType: { problems: { count: 0 }, answers: { count: 0 }, submissions: { count: 0 } }, limitBytes: 10 * 1024 * 1024 * 1024 };
+    var limit = s.limitBytes || 10 * 1024 * 1024 * 1024;
+    var pctUsed = Math.min(100, (s.totalBytes / limit) * 100);
+    $("statUsage").textContent = formatBytes(s.totalBytes);
+    $("statUsageSub").textContent = "무료 10 GB 중 " + pctUsed.toFixed(1) + "%";
+    $("statBar").style.width = pctUsed.toFixed(1) + "%";
+    var subCount = (s.byType && s.byType.submissions && s.byType.submissions.count) || 0;
+    $("statSubs").textContent = subCount + "개";
+    $("statSubsSub").textContent = subCount ? "최근 제출: " + (submissions[0] ? submissions[0].student + " · " + formatWhen(submissions[0].uploaded) : "-") : "아직 제출물이 없어요";
+    var pc = (s.byType && s.byType.problems && s.byType.problems.count) || 0;
+    var ac = (s.byType && s.byType.answers && s.byType.answers.count) || 0;
+    $("statFiles").textContent = pc + " · " + ac;
+  }
+
+  function renderStudents() {
+    var list = $("studentList");
+    list.textContent = "";
+    students.forEach(function (s) {
+      var row = el("div", "stu-row" + (s.enabled ? "" : " disabled"));
+      var left = el("div", "stu-left");
+      left.appendChild(el("span", "stu-name", s.name));
+      left.appendChild(el("span", s.enabled ? "pill pill-on" : "pill pill-off", s.enabled ? "사용 중" : "차단됨"));
+      row.appendChild(left);
+
+      var actions = el("div", "stu-actions");
+
+      var copyBtn = el("button", "btn btn-sm btn-copy", "링크 복사");
+      copyBtn.type = "button";
+      copyBtn.addEventListener("click", async function () {
+        var ok = await copyText(studentLink(s.token));
+        toast(ok ? s.name + " 링크를 복사했어요" : "복사에 실패했어요. 열기 버튼으로 확인해 주세요");
+      });
+      actions.appendChild(copyBtn);
+
+      var openA = el("a", "btn btn-sm btn-open", "열기");
+      openA.href = studentLink(s.token);
+      openA.target = "_blank";
+      openA.rel = "noopener";
+      actions.appendChild(openA);
+
+      var toggleBtn = el("button", "btn btn-sm " + (s.enabled ? "btn-toggle-off" : "btn-toggle-on"), s.enabled ? "차단" : "다시 켜기");
+      toggleBtn.type = "button";
+      toggleBtn.addEventListener("click", function () { toggleStudent(s, toggleBtn); });
+      actions.appendChild(toggleBtn);
+
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+  }
+
+  async function toggleStudent(s, btn) {
+    var next = !s.enabled;
+    btn.disabled = true;
+    try {
+      if (mode === "demo") {
+        await sleep(120);
+        s.enabled = next;
+      } else {
+        var data = await adminFetch("/api/admin/student-toggle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: s.name, enabled: next })
+        });
+        s.enabled = data.enabled;
+      }
+      renderStudents();
+      toast(s.name + (s.enabled ? " 링크를 다시 켰어요" : " 링크를 차단했어요. 이제 못 들어와요"));
+    } catch (e) {
+      btn.disabled = false;
+      if (e.message !== "unauthorized") toast(e.message || "변경하지 못했어요");
+    }
+  }
+
+  function renderUploadStudentSelect() {
+    var sel = $("uploadStudent");
+    var prev = sel.value;
+    sel.textContent = "";
+    students.forEach(function (s) {
+      var opt = document.createElement("option");
+      opt.value = s.name;
+      opt.textContent = s.name + (s.enabled ? "" : " (차단됨)");
+      sel.appendChild(opt);
+    });
+    if (prev && students.some(function (s) { return s.name === prev; })) sel.value = prev;
+    else if (students.length) sel.value = students[0].name;
+  }
+
+  function renderFiles() {
+    var list = $("filesList");
+    list.textContent = "";
+    var shown = files.filter(function (f) { return fileFilter === "all" || f.type === fileFilter; });
+    if (!shown.length) {
+      list.appendChild(el("div", "empty", "아직 올라간 파일이 없어요.\n위에서 문제와 답지를 올려 보세요."));
+      return;
+    }
+    shown.forEach(function (f) {
+      var row = el("div", "file-row file-row-with-actions");
+      row.appendChild(el("div", "file-ico", iconFor(f.name)));
+      var main = el("div", "row-main");
+      var topLine = el("div", "", null);
+      topLine.style.display = "flex";
+      topLine.style.alignItems = "center";
+      topLine.style.gap = "5px";
+      topLine.style.marginBottom = "2px";
+      topLine.appendChild(el("span", f.type === "answers" ? "tag tag-answer" : "tag tag-problem", f.type === "answers" ? "🔑 답지" : "📝 문제"));
+      topLine.appendChild(el("span", "tag tag-student", f.student));
+      main.appendChild(topLine);
+      main.appendChild(el("div", "file-name", f.name));
+      main.appendChild(el("div", "file-meta", formatBytes(f.size) + (f.uploaded ? " · " + formatWhen(f.uploaded) : "")));
+      row.appendChild(main);
+
+      var actions = el("div", "item-actions");
+      var dl = el("a", "btn btn-sm btn-download", "다운로드");
+      if (mode === "demo") {
+        dl.href = "javascript:void(0)";
+        dl.addEventListener("click", function (e) { e.preventDefault(); toast("미리보기 모드예요"); });
+      } else {
+        dl.href = workerUrl + "/api/admin/download?key=" + encodeURIComponent(f.key) + "&pin=" + encodeURIComponent(pin);
+        dl.target = "_blank";
+        dl.rel = "noopener";
+      }
+      actions.appendChild(dl);
+      var del = el("button", "btn btn-sm btn-del", "삭제");
+      del.type = "button";
+      del.addEventListener("click", function () { deleteFile(f, "files"); });
+      actions.appendChild(del);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+  }
+
+  function renderSubmissions() {
+    var list = $("submissionsList");
+    list.textContent = "";
+    if (!submissions.length) {
+      list.appendChild(el("div", "empty", "아직 학생 제출물이 없어요.\n학생이 숙제를 올리면 여기에 보여요."));
+      return;
+    }
+    submissions.forEach(function (s) {
+      var row = el("div", "file-row file-row-with-actions");
+      row.appendChild(el("div", "file-ico", iconFor(s.name)));
+      var main = el("div", "row-main");
+      var topLine = el("div", "", null);
+      topLine.style.display = "flex";
+      topLine.style.alignItems = "center";
+      topLine.style.gap = "5px";
+      topLine.style.marginBottom = "2px";
+      topLine.appendChild(el("span", "tag tag-student", s.student));
+      main.appendChild(topLine);
+      main.appendChild(el("div", "file-name", s.name));
+      main.appendChild(el("div", "file-meta", formatBytes(s.size) + (s.uploaded ? " · " + formatWhen(s.uploaded) : "")));
+      row.appendChild(main);
+
+      var actions = el("div", "item-actions");
+      var dl = el("a", "btn btn-sm btn-download", "다운로드");
+      if (mode === "demo") {
+        dl.href = "javascript:void(0)";
+        dl.addEventListener("click", function (e) { e.preventDefault(); toast("미리보기 모드예요"); });
+      } else {
+        dl.href = workerUrl + "/api/admin/download?key=" + encodeURIComponent(s.key) + "&pin=" + encodeURIComponent(pin);
+        dl.target = "_blank";
+        dl.rel = "noopener";
+      }
+      actions.appendChild(dl);
+      var del = el("button", "btn btn-sm btn-del", "지우기");
+      del.type = "button";
+      del.addEventListener("click", function () { deleteFile(s, "submissions"); });
+      actions.appendChild(del);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+  }
+
+  async function deleteFile(item, kind) {
+    var label = kind === "submissions" ? "제출물" : (item.type === "answers" ? "답지" : "문제");
+    if (!window.confirm("[" + label + "]\n" + item.name + "\n\n정말 지울까요? 되돌릴 수 없어요.")) return;
+    try {
+      if (mode === "demo") {
+        await sleep(120);
+        if (kind === "submissions") submissions = submissions.filter(function (x) { return x.key !== item.key; });
+        else files = files.filter(function (x) { return x.key !== item.key; });
+        recomputeDemoStats();
+        renderAll();
+      } else {
+        await adminFetch("/api/admin/file", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: item.key })
+        });
+        if (kind === "submissions") submissions = submissions.filter(function (x) { return x.key !== item.key; });
+        else files = files.filter(function (x) { return x.key !== item.key; });
+        renderAll();
+        refreshAll();
+      }
+      toast(label + "를 지웠어요");
+    } catch (e) {
+      if (e.message !== "unauthorized") toast(e.message || "지우지 못했어요");
+    }
+  }
+
+  function renderAll() {
+    renderStats();
+    renderStudents();
+    renderUploadStudentSelect();
+    renderFiles();
+    renderSubmissions();
+  }
+
+  /* ── 업로드 ── */
+  function resetPick() {
+    pickedFile = null;
+    $("teacherFile").value = "";
+    $("teacherPicked").classList.add("hidden");
+    $("teacherUploadBtn").classList.add("hidden");
+    $("teacherProgress").classList.add("hidden");
+    $("teacherPick").classList.remove("hidden");
+    $("teacherCancel").classList.remove("hidden");
+    $("teacherUploadBtn").disabled = false;
+    $("teacherBarFill").style.width = "0%";
+    $("teacherProgressPct").textContent = "0%";
+    $("teacherProgressBytes").textContent = "";
+  }
+
+  function selectFile(file) {
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024 * 1024) { toast("2GB보다 큰 파일은 올릴 수 없어요"); return; }
+    pickedFile = file;
+    $("teacherPickedIcon").textContent = iconFor(file.name);
+    $("teacherPickedName").textContent = file.name;
+    $("teacherPickedMeta").textContent = formatBytes(file.size);
+    $("teacherPicked").classList.remove("hidden");
+    $("teacherUploadBtn").classList.remove("hidden");
+    $("teacherUploadBtn").textContent = "올리기";
+    $("teacherProgress").classList.add("hidden");
+    $("teacherProgressBytes").textContent = "";
+    $("teacherBarFill").style.width = "0%";
+    $("teacherProgressPct").textContent = "0%";
+  }
+
+  function setTeacherProgress(pct, text, bytes) {
+    var p = Math.max(0, Math.min(100, pct));
+    $("teacherProgressPct").textContent = Math.round(p) + "%";
+    $("teacherBarFill").style.width = p.toFixed(1) + "%";
+    if (text != null) $("teacherProgressText").textContent = text;
+    if (bytes != null && pickedFile) {
+      $("teacherProgressBytes").textContent = formatBytes(bytes) + " / " + formatBytes(pickedFile.size);
+    }
+  }
+
+  function uploadError(message, status, canceled) {
+    var e = new Error(message || "업로드 실패");
+    e.status = status || 0;
+    e.canceled = !!canceled;
+    return e;
+  }
+
+  function xhrPart(url, blob, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      currentXhr = xhr;
+      xhr.open("POST", url, true);
+      xhr.setRequestHeader("Content-Type", "application/octet-stream");
+      xhr.setRequestHeader("X-Admin-Pin", pin);
+      xhr.upload.onprogress = function (e) {
+        if (e.lengthComputable && onProgress) onProgress(e.loaded);
+      };
+      xhr.onload = function () {
+        currentXhr = null;
+        var data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) {}
+        if (xhr.status >= 200 && xhr.status < 300 && data && data.ok) resolve(data);
+        else reject(uploadError((data && data.error) || "업로드 실패 (" + xhr.status + ")", xhr.status));
+      };
+      xhr.onerror = function () { currentXhr = null; reject(uploadError("네트워크 오류로 업로드에 실패했어요")); };
+      xhr.onabort = function () { currentXhr = null; reject(uploadError("취소했어요", 0, true)); };
+      xhr.send(blob);
+    });
+  }
+
+  async function realTeacherUpload(file, student, type) {
+    var initRes = await fetch(workerUrl + "/api/admin/upload/init", {
+      method: "POST",
+      headers: adminHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ type: type, student: student, filename: file.name, size: file.size, contentType: file.type || guessContentType(file.name) })
+    });
+    var init = await safeJson(initRes);
+    if (!initRes.ok || !init || !init.ok) throw uploadError((init && init.error) || "업로드를 시작하지 못했어요", initRes.status);
+    var key = init.key, uploadId = init.uploadId;
+    var partSize = init.partSize || 5 * 1024 * 1024;
+    currentUpload = { key: key, uploadId: uploadId };
+
+    var totalParts = Math.max(1, Math.ceil(file.size / partSize));
+    var parts = [];
+    var doneBytes = 0;
+    for (var i = 0; i < totalParts; i++) {
+      if (cancelRequested) throw uploadError("취소했어요", 0, true);
+      var start = i * partSize;
+      var end = Math.min(file.size, start + partSize);
+      var partNumber = i + 1;
+      var partUrl = workerUrl + "/api/admin/upload/part?key=" + encodeURIComponent(key) +
+        "&uploadId=" + encodeURIComponent(uploadId) + "&partNumber=" + partNumber;
+      setTeacherProgress((doneBytes / file.size) * 95, "올리는 중... " + partNumber + "/" + totalParts + "번째 조각", doneBytes);
+      var part = await xhrPart(partUrl, file.slice(start, end), (function (baseDone, pn) {
+        return function (loaded) {
+          var total = Math.min(file.size, baseDone + loaded);
+          setTeacherProgress((total / file.size) * 95, "올리는 중... " + pn + "/" + totalParts + "번째 조각", total);
+        };
+      })(doneBytes, partNumber));
+      parts.push({ partNumber: part.partNumber, etag: part.etag });
+      doneBytes = end;
+      setTeacherProgress((doneBytes / file.size) * 95, "올리는 중... " + partNumber + "/" + totalParts + "번째 조각", doneBytes);
+    }
+    setTeacherProgress(97, "마무리하는 중...", file.size);
+    var compRes = await fetch(workerUrl + "/api/admin/upload/complete", {
+      method: "POST",
+      headers: adminHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ key: key, uploadId: uploadId, parts: parts })
+    });
+    var comp = await safeJson(compRes);
+    if (!compRes.ok || !comp || !comp.ok) throw uploadError((comp && comp.error) || "업로드를 마무리하지 못했어요", compRes.status);
+    currentUpload = null;
+    setTeacherProgress(100, "완료!", file.size);
+    return comp;
+  }
+
+  async function demoTeacherUpload(file, student, type) {
+    for (var p = 0; p <= 100; p += 5) {
+      if (cancelRequested) throw uploadError("취소했어요", 0, true);
+      await sleep(30);
+      setTeacherProgress(p * 0.95, "올리는 중... (미리보기)", Math.round(file.size * p / 100));
+    }
+    await sleep(150);
+    setTeacherProgress(100, "완료! (미리보기)", file.size);
+    var studentName = student;
+    var fname = file.name;
+    if (fname.indexOf(studentName) === -1) fname = studentName + "_" + fname;
+    files.unshift({
+      type: type, student: studentName, name: fname,
+      key: type + "/" + studentName + "/" + fname,
+      size: file.size, uploaded: new Date().toISOString()
+    });
+    recomputeDemoStats();
+  }
+
+  async function startTeacherUpload() {
+    if (!pickedFile || uploading) return;
+    var file = pickedFile;
+    var student = $("uploadStudent").value;
+    var type = uploadType;
+    if (!student) { toast("학생을 선택해 주세요"); return; }
+    uploading = true;
+    cancelRequested = false;
+    $("teacherUploadBtn").disabled = true;
+    $("teacherUploadBtn").classList.add("hidden");
+    $("teacherPick").classList.add("hidden");
+    $("teacherPicked").classList.add("hidden");
+    $("teacherProgress").classList.remove("hidden");
+    setTeacherProgress(0, "업로드 시작...", 0);
+    try {
+      if (mode === "demo") await demoTeacherUpload(file, student, type);
+      else await realTeacherUpload(file, student, type);
+      $("teacherCancel").classList.add("hidden");
+      toast((type === "answers" ? "답지" : "문제") + "를 올렸어요" + (mode === "demo" ? " (미리보기)" : ""));
+      await sleep(500);
+      resetPick();
+      if (mode === "demo") renderAll();
+      else await refreshAll();
+    } catch (e) {
+      var canceled = (e && e.canceled) || cancelRequested;
+      if (canceled && mode !== "demo" && currentUpload) {
+        try {
+          await fetch(workerUrl + "/api/admin/upload/abort", {
+            method: "POST",
+            headers: adminHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify(currentUpload)
+          });
+        } catch (e2) {}
+      }
+      currentUpload = null;
+      $("teacherProgress").classList.add("hidden");
+      $("teacherPicked").classList.remove("hidden");
+      $("teacherUploadBtn").classList.remove("hidden");
+      $("teacherPick").classList.remove("hidden");
+      $("teacherUploadBtn").disabled = false;
+      $("teacherCancel").classList.remove("hidden");
+      if (canceled) toast("업로드를 취소했어요");
+      else {
+        $("teacherUploadBtn").textContent = "다시 올리기";
+        toast((e && e.message) || "업로드에 실패했어요");
+      }
+    } finally {
+      uploading = false;
+    }
+  }
+
+  function cancelTeacherUpload() {
+    if (!uploading) return;
+    cancelRequested = true;
+    if (currentXhr) { try { currentXhr.abort(); } catch (e) {} }
+  }
+
+  /* ── 이벤트 ── */
+  $("unlockBtn").addEventListener("click", unlock);
+  $("pinInput").addEventListener("keydown", function (e) { if (e.key === "Enter") unlock(); });
+  $("demoBtn").addEventListener("click", startDemo);
+  $("lockBtn").addEventListener("click", function () { lockNow(); showLock(""); });
+  $("refreshBtn").addEventListener("click", function () {
+    if (mode === "demo") { toast("미리보기 모드예요"); return; }
+    refreshAll().then(function () { toast("새로 불러왔어요"); });
+  });
+
+  $("segProblem").addEventListener("click", function () {
+    uploadType = "problems";
+    $("segProblem").className = "active-problem";
+    $("segAnswer").className = "";
+  });
+  $("segAnswer").addEventListener("click", function () {
+    uploadType = "answers";
+    $("segAnswer").className = "active-answer";
+    $("segProblem").className = "";
+  });
+
+  $("teacherPick").addEventListener("click", function () { $("teacherFile").click(); });
+  $("teacherFile").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) selectFile(f);
+  });
+  $("teacherClearPick").addEventListener("click", function () { if (!uploading) resetPick(); });
+  $("teacherUploadBtn").addEventListener("click", function () { startTeacherUpload(); });
+  $("teacherCancel").addEventListener("click", function () { cancelTeacherUpload(); });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".filter-btn"), function (btn) {
+    btn.addEventListener("click", function () {
+      fileFilter = btn.getAttribute("data-filter");
+      Array.prototype.forEach.call(document.querySelectorAll(".filter-btn"), function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      renderFiles();
+    });
+  });
+
+  // 시작
+  if (forcedDemo) {
+    startDemo();
+  } else if (!configured) {
+    showLock("");
+  } else {
+    var savedPin = "";
+    try { savedPin = sessionStorage.getItem(PIN_KEY) || ""; } catch (e) {}
+    if (savedPin) {
+      $("pinInput").value = savedPin;
+      unlock();
+    } else {
+      showLock("");
+    }
+  }
+})();
+</script>
+</body>
+</html>

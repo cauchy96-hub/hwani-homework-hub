@@ -669,6 +669,26 @@ export default {
       if (path === "/" || path === "/health") {
         return json({ ok: true, service: "hwani-homework-hub", ts: new Date().toISOString() });
       }
+      if (path === "/api/watch/submissions" && request.method === "GET") {
+        const supplied = String(url.searchParams.get("k") || request.headers.get("X-Watch-Key") || "");
+        const meta = await env.BUCKET.get("_meta/watch_key.json");
+        if (!meta) return json({ ok: false, error: "watch key not configured" }, 503);
+        let parsed = null;
+        try { parsed = await meta.json(); } catch (_) {}
+        if (!parsed || !parsed.key || !timingSafeEqual(supplied, String(parsed.key))) {
+          return json({ ok: false, error: "unauthorized" }, 401);
+        }
+        const objs = await listAll(env, "submissions/");
+        const items = objs
+          .filter((o) => !o.key.endsWith("/"))
+          .map((o) => ({
+            key: o.key,
+            size: o.size || 0,
+            uploadedAt: o.uploaded ? new Date(o.uploaded).toISOString() : "",
+          }))
+          .sort((a, b) => (a.uploadedAt < b.uploadedAt ? 1 : -1));
+        return json({ ok: true, count: items.length, items });
+      }
       if (path === "/api/student" || path.startsWith("/api/student/")) {
         const sub = path.slice("/api/student".length);
         return await handleStudent(request, env, url, sub);

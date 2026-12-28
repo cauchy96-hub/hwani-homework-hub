@@ -6,7 +6,7 @@
  * - WORKER_URL 이 "YOUR-WORKER-URL" 이면 미리보기(데모) 모드로 보입니다.
  */
 window.HWANI_CONFIG = {
-  WORKER_URL: "YOUR-WORKER-URL",
+  WORKER_URL: "https://hwani-homework-hub.caychy96.workers.dev",
 
   // 학생 15명 · 링크 토큰(학생별 고유 12자리)
   STUDENTS: [

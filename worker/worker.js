@@ -678,7 +678,7 @@ export default {
         if (!parsed || !parsed.key || !timingSafeEqual(supplied, String(parsed.key))) {
           return json({ ok: false, error: "unauthorized" }, 401);
         }
-        const objs = await listAll(env, "submissions/");
+        const objs = await listAll(env.BUCKET, "submissions/");
         const items = objs
           .filter((o) => !o.key.endsWith("/"))
           .map((o) => ({

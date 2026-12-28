@@ -182,12 +182,34 @@ function timingSafeEqual(a, b) {
   return r === 0;
 }
 
-function checkAdmin(request, env, url) {
-  const pin = request.headers.get("X-Admin-Pin") || url.searchParams.get("pin") || "";
-  if (!env.ADMIN_PIN) {
-    return { error: json({ ok: false, error: "관리자 PIN이 설정되지 않았습니다. Cloudflare Worker 설정에 ADMIN_PIN 변수를 넣어 주세요." }, 503) };
+async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function checkAdmin(request, env, url) {
+  const pin = String(request.headers.get("X-Admin-Pin") || url.searchParams.get("pin") || "");
+  if (env.ADMIN_PIN) {
+    if (!timingSafeEqual(pin, String(env.ADMIN_PIN))) {
+      return { error: json({ ok: false, error: "PIN이 올바르지 않습니다" }, 401) };
+    }
+    return { ok: true };
   }
-  if (!timingSafeEqual(String(pin), String(env.ADMIN_PIN))) {
+  const obj = await env.BUCKET.get("_meta/admin_pin.json");
+  if (!obj) {
+    return { error: json({ ok: false, error: "관리자 PIN이 설정되지 않았습니다." }, 503) };
+  }
+  let stored = null;
+  try {
+    stored = await obj.json();
+  } catch (_) {
+    return { error: json({ ok: false, error: "관리자 PIN 설정을 읽지 못했습니다." }, 503) };
+  }
+  if (!stored || !stored.salt || !stored.sha256) {
+    return { error: json({ ok: false, error: "관리자 PIN 설정이 올바르지 않습니다." }, 503) };
+  }
+  const digest = await sha256Hex(`${stored.salt}:${pin}`);
+  if (!timingSafeEqual(digest, String(stored.sha256))) {
     return { error: json({ ok: false, error: "PIN이 올바르지 않습니다" }, 401) };
   }
   return { ok: true };
@@ -398,7 +420,7 @@ async function handleStudent(request, env, url, sub) {
 /* ───────────────────────── 관리자 API ───────────────────────── */
 
 async function handleAdmin(request, env, url, sub) {
-  const auth = checkAdmin(request, env, url);
+  const auth = await checkAdmin(request, env, url);
   if (auth.error) return auth.error;
 
   // GET /api/admin/ping — PIN 확인
